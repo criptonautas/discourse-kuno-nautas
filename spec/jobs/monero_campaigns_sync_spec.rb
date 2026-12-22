@@ -97,6 +97,35 @@ RSpec.describe Jobs::MoneroCampaignsSync do
     expect(MoneroCampaignDonation.count).to eq(1)
   end
 
+  it "ignores a payment the campaign wallet made to itself, and drops it if already recorded" do
+    transfers_return([transfer])
+    described_class.new.execute({})
+    expect(MoneroCampaignDonation.count).to eq(1)
+
+    transfers_return(
+      [
+        transfer("amount" => 5 * one_xmr, "amounts" => [one_xmr, 4 * one_xmr]),
+        transfer("txid" => "def456", "amounts" => [one_xmr]),
+      ],
+    )
+    described_class.new.execute({})
+
+    expect(MoneroCampaignDonation.pluck(:txid)).to eq(["def456"])
+  end
+
+  it "ignores a payment to itself split between a subaddress and the primary address" do
+    transfers_return(
+      [
+        transfer("address" => subaddress, "amounts" => [one_xmr]),
+        transfer("amount" => 4 * one_xmr, "amounts" => [4 * one_xmr]),
+      ],
+    )
+
+    described_class.new.execute({})
+
+    expect(MoneroCampaignDonation.count).to eq(0)
+  end
+
   it "ignores dust" do
     SiteSetting.monero_tips_min_amount = "0.5"
     transfers_return([transfer("amount" => one_xmr / 1000)])

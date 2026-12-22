@@ -34,6 +34,8 @@ Dos tipos de campaña:
 
 Las donaciones cuentan a las `monero_tips_min_confirmations` (10 por defecto); Kuno cuenta a más o menos 1, así que las dos cifras difieren por unos bloques.
 
+Usa un monedero solo para la campaña y no gastes desde él hasta cerrarla. Con la clave de vista no se distingue el vuelto de una donación: las transacciones con varias salidas hacia el monedero de la campaña se ignoran como envíos propios, pero el vuelto de un retiro parcial a otro monedero llega como una sola salida y sí cuenta.
+
 ## Instalación
 
 Agregá esto a `containers/app.yml`, después de `discourse-monero-tips`, y reconstruí:

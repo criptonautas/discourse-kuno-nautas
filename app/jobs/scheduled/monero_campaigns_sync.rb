@@ -46,14 +46,24 @@ module Jobs
 
     private
 
-    # Unlike tips, every transfer counts: the whole wallet is the campaign,
-    # whether it was paid on the forum or on Kuno. A subaddress minted for a
+    # Unlike tips, transfers to any address count: the whole wallet is the
+    # campaign, whether it was paid on the forum or on Kuno. A subaddress minted for a
     # donor additionally says who it was.
     def record(topic_id, transfers)
       minimum = (SiteSetting.monero_tips_min_amount.to_f * DiscourseKunoNautas::ATOMIC_UNITS).round
       required = SiteSetting.monero_tips_min_confirmations
 
-      transfers.each do |transfer|
+      # A donor's change goes back to the donor, so several outputs of one
+      # transaction landing here mean the campaign wallet paid itself.
+      # shortcut: a withdrawal elsewhere returns one output, which looks like a
+      # donation; telling them apart needs key images from the owner's wallet.
+      own, received =
+        transfers
+          .group_by { |transfer| transfer["txid"] }
+          .partition { |_, group| group.sum { |t| t["amounts"]&.size || 1 } > 1 }
+      MoneroCampaignDonation.where(topic_id: topic_id, txid: own.map(&:first)).delete_all
+
+      received.flat_map(&:last).each do |transfer|
         amount = transfer["amount"].to_i
         next if amount < minimum
 

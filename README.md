@@ -34,6 +34,8 @@ Two kinds of campaign:
 
 Donations count at `monero_tips_min_confirmations` (10 by default); Kuno counts at about 1, so the two figures differ for a few blocks.
 
+Use a wallet only for the campaign, and do not spend from it until you close the campaign. A view key cannot tell change from a donation: transactions with several outputs to the campaign wallet are ignored as payments to itself, but the change of a partial withdrawal to another wallet arrives as one output and does count.
+
 ## Installation
 
 Add to `containers/app.yml`, after `discourse-monero-tips`, and rebuild:
