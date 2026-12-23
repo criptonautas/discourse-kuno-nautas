@@ -124,14 +124,13 @@ module Jobs
 
     def fetch_transactions(txids)
       uri = URI.join(SiteSetting.kuno_nautas_monerod_url, "/get_transactions")
+      http = FinalDestination::HTTP.new(uri.hostname, uri.port)
+      http.use_ssl = uri.scheme == "https"
+      # Like the wallet RPC, the node lives on a private network by design.
+      http.allow_private_addresses = true if http.respond_to?(:allow_private_addresses=)
+
       response =
-        Net::HTTP.start(
-          uri.hostname,
-          uri.port,
-          use_ssl: uri.scheme == "https",
-          open_timeout: 20,
-          read_timeout: 20,
-        ) do |http|
+        http.start do
           http.post(
             uri.request_uri,
             { txs_hashes: txids, decode_as_json: true, prune: true }.to_json,
@@ -144,7 +143,12 @@ module Jobs
         raise DiscourseMoneroTips::MoneroWalletRpc::Error, "monerod: transactions missing"
       end
       txs
-    rescue JSON::ParserError, Timeout::Error, SystemCallError, SocketError, URI::Error => e
+    rescue JSON::ParserError,
+           Timeout::Error,
+           SystemCallError,
+           SocketError,
+           Net::ProtocolError,
+           URI::Error => e
       raise DiscourseMoneroTips::MoneroWalletRpc::Error, "monerod: #{e.message}"
     end
   end
