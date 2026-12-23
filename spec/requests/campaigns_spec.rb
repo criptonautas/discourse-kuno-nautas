@@ -151,6 +151,10 @@ RSpec.describe DiscourseKunoNautas::CampaignsController do
       set_up(goal: "Infinity")
 
       expect(response.status).to eq(422)
+
+      set_up(goal: "1e9000000")
+
+      expect(response.status).to eq(422)
     end
   end
 
@@ -215,7 +219,7 @@ RSpec.describe DiscourseKunoNautas::CampaignsController do
       )
       sign_in(donor)
 
-      get "/kuno-nautas/campaigns/#{topic.id}/donate.json", params: { attributed: true }
+      get "/kuno-nautas/campaigns/#{topic.id}/donate.json", params: { attributed: true }, xhr: true
 
       expect(response.parsed_body["address"]).to eq(subaddress)
       expect(response.parsed_body["attributed"]).to eq(true)
@@ -224,11 +228,21 @@ RSpec.describe DiscourseKunoNautas::CampaignsController do
       )
     end
 
+    it "never mints one for a plain link another member was made to follow" do
+      ready_wallet
+      sign_in(donor)
+
+      get "/kuno-nautas/campaigns/#{topic.id}/donate.json", params: { attributed: true }
+
+      expect(response.parsed_body["attributed"]).to eq(false)
+      expect(MoneroCampaignAddress.count).to eq(0)
+    end
+
     it "never mints one on a linked Kuno" do
       ready_wallet(kuno_url: "https://kuno.anne.media/f/1")
       sign_in(donor)
 
-      get "/kuno-nautas/campaigns/#{topic.id}/donate.json", params: { attributed: true }
+      get "/kuno-nautas/campaigns/#{topic.id}/donate.json", params: { attributed: true }, xhr: true
 
       expect(response.parsed_body["address"]).to eq(address)
       expect(response.parsed_body["attributed"]).to eq(false)

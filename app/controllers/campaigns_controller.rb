@@ -4,6 +4,9 @@ module DiscourseKunoNautas
   class CampaignsController < ::ApplicationController
     requires_plugin DiscourseKunoNautas::PLUGIN_NAME
 
+    # Above the whole Monero supply, so no real goal is refused.
+    MAX_GOAL_XMR = 100_000_000
+
     requires_login only: %i[update close]
     before_action :find_topic
     before_action :ensure_owner, only: %i[update close]
@@ -95,7 +98,9 @@ module DiscourseKunoNautas
 
       address = wallet["address"]
       # A linked Kuno never mints a subaddress: Kuno would miss that donation.
-      if params[:attributed].to_s == "true" && current_user.present? &&
+      # Minting writes on a GET, so it is only done for the modal's own XHR: a
+      # link or image another member is made to load cannot send that header.
+      if params[:attributed].to_s == "true" && request.xhr? && current_user.present? &&
            @topic.custom_fields[DiscourseKunoNautas::KUNO_URL_FIELD].blank? &&
            wallet["status"] == "ready"
         address = DiscourseKunoNautas.donor_address_for(@topic, current_user, wallet) || address
@@ -145,7 +150,10 @@ module DiscourseKunoNautas
     # XMR as typed, kept in atomic units from here on. Blank means no goal.
     def parse_goal(value)
       goal = BigDecimal(value.to_s.strip.presence || "0")
-      goal.negative? ? nil : (goal * DiscourseKunoNautas::ATOMIC_UNITS).to_i
+      # Bounded before to_i: "1e9000000" would otherwise become a multi-megabyte Integer.
+      return nil if goal.negative? || goal > MAX_GOAL_XMR
+
+      (goal * DiscourseKunoNautas::ATOMIC_UNITS).to_i
     rescue ArgumentError, FloatDomainError
       nil
     end

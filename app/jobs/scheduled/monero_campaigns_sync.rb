@@ -64,6 +64,11 @@ module Jobs
         next if amount < minimum
 
         mapping = MoneroCampaignAddress.find_by(topic_id: topic_id, address: transfer["address"])
+        # A payment older than the subaddress being handed out cannot be that
+        # donor's. Block times are miner-set and may run behind, hence the margin.
+        if mapping && Time.at(transfer["timestamp"].to_i) < mapping.created_at - 2.hours
+          mapping = nil
+        end
         confirmations = transfer["confirmations"].to_i
 
         donation =
