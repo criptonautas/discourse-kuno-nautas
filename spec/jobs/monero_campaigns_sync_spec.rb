@@ -126,6 +126,63 @@ RSpec.describe Jobs::MoneroCampaignsSync do
     expect(MoneroCampaignDonation.count).to eq(0)
   end
 
+  describe "with a monerod node" do
+    let(:node_url) { "http://monerod.test:18081" }
+
+    before do
+      SiteSetting.kuno_nautas_monerod_url = node_url
+      stub_request(:post, rpc_url).to_return do |request|
+        result =
+          case JSON.parse(request.body)["method"]
+          when "get_transfers"
+            { "in" => [transfer, transfer("txid" => "def456")] }
+          when "incoming_transfers"
+            { "transfers" => [{ "global_index" => 500 }, { "global_index" => 900 }] }
+          else
+            {}
+          end
+        { status: 200, body: { jsonrpc: "2.0", id: "0", result: result }.to_json }
+      end
+    end
+
+    def node_returns(rings)
+      txs =
+        rings.map do |txid, inputs|
+          vin = inputs.map { |offsets| { key: { key_offsets: offsets } } }
+          { tx_hash: txid, as_json: { vin: vin }.to_json }
+        end
+      stub_request(:post, "#{node_url}/get_transactions").to_return(body: { txs: txs }.to_json)
+    end
+
+    it "ignores change from a withdrawal, and drops it if already recorded" do
+      node_returns("abc123" => [[100, 50]], "def456" => [[100, 50]])
+      described_class.new.execute({})
+      expect(MoneroCampaignDonation.count).to eq(2)
+
+      # 300 + 200 = 500, an output this wallet received.
+      node_returns("abc123" => [[100, 50]], "def456" => [[300, 200, 7]])
+      described_class.new.execute({})
+      expect(MoneroCampaignDonation.pluck(:txid)).to eq(["abc123"])
+    end
+
+    it "keeps a donation when only some of its inputs name an output of the wallet" do
+      node_returns("abc123" => [[100, 50]], "def456" => [[300, 200], [40, 60]])
+
+      described_class.new.execute({})
+
+      expect(MoneroCampaignDonation.count).to eq(2)
+    end
+
+    it "records nothing and says why when the node does not answer" do
+      stub_request(:post, "#{node_url}/get_transactions").to_timeout
+
+      described_class.new.execute({})
+
+      expect(MoneroCampaignDonation.count).to eq(0)
+      expect(DiscourseKunoNautas.get_wallet(topic.id)["error"]).to start_with("monerod:")
+    end
+  end
+
   it "ignores dust" do
     SiteSetting.monero_tips_min_amount = "0.5"
     transfers_return([transfer("amount" => one_xmr / 1000)])

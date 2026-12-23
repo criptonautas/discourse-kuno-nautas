@@ -34,7 +34,7 @@ Dos tipos de campaña:
 
 Las donaciones cuentan a las `monero_tips_min_confirmations` (10 por defecto); Kuno cuenta a más o menos 1, así que las dos cifras difieren por unos bloques.
 
-Usa un monedero solo para la campaña y no gastes desde él hasta cerrarla. Con la clave de vista no se distingue el vuelto de una donación: las transacciones con varias salidas hacia el monedero de la campaña se ignoran como envíos propios, pero el vuelto de un retiro parcial a otro monedero llega como una sola salida y sí cuenta.
+El vuelto no es una donación. Los envíos del monedero de la campaña a sí mismo se ignoran. Para ignorar también el vuelto de un retiro a otro monedero, configurá `kuno_nautas_monerod_url`: el foro le pregunta a ese nodo qué transacciones gastan salidas que recibió la campaña. Usá tu propio nodo, porque se entera de qué transacciones son de campañas. Mientras el nodo no responda, la barra no se actualiza. En raras ocasiones una donación real puede tomarse por vuelto y quedar afuera, si sus señuelos incluyen por azar una salida de la campaña.
 
 ## Instalación
 
@@ -59,12 +59,13 @@ Después activá `kuno_nautas_enabled` y elegí `kuno_nautas_categories`.
 | `kuno_nautas_enabled` | Apagado por defecto |
 | `kuno_nautas_categories` | Categorías cuyos temas pueden llevar una campaña |
 | `kuno_nautas_show_anne_button` | Activo por defecto: un botón **Ver en Anne**, a la derecha del todo, que enlaza a la recaudación en Kuno de las campañas enlazadas |
+| `kuno_nautas_monerod_url` | Vacío por defecto: un nodo monerod, por ejemplo `http://btcpayserver_monerod:18081`, para no contar el vuelto de los retiros |
 
 Todo lo del RPC del monedero, confirmaciones, polvo y altura de restauración se configura en discourse-monero-tips.
 
 ## Qué se les dice a los miembros, y por qué
 
-- **Usá un monedero dedicado y no gastes desde él** mientras la barra esté activa: una clave de vista revela todo el historial de entradas del monedero, pasado y futuro, y el propio vuelto del miembro contaría como donación (en Kuno también).
+- **Usá un monedero dedicado y no gastes desde él** mientras la barra esté activa: una clave de vista revela todo el historial de entradas del monedero, pasado y futuro, y el propio vuelto del miembro contaría como donación si `kuno_nautas_monerod_url` está vacío.
 - **En Kuno, borrá la recaudación cuando termine**: desactivarla deja la clave allá, en texto plano.
 - Quien lea la clave de vista de un monedero ve cada pago entrante, para siempre. Nunca puede gastar.
 

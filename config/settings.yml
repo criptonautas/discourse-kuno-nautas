@@ -11,3 +11,6 @@ kuno_nautas:
     default: true
     client: true
     description: "Show a button linking to the fundraiser on Kuno (anne.media) on campaigns that have a Kuno link."
+  kuno_nautas_monerod_url:
+    default: ""
+    description: "Base URL of a monerod node, e.g. http://btcpayserver_monerod:18081. With it, change that returns to a campaign wallet after a withdrawal is not counted as a donation. Empty: that change counts."

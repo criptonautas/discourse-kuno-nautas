@@ -34,7 +34,7 @@ Two kinds of campaign:
 
 Donations count at `monero_tips_min_confirmations` (10 by default); Kuno counts at about 1, so the two figures differ for a few blocks.
 
-Use a wallet only for the campaign, and do not spend from it until you close the campaign. A view key cannot tell change from a donation: transactions with several outputs to the campaign wallet are ignored as payments to itself, but the change of a partial withdrawal to another wallet arrives as one output and does count.
+Change is not a donation. Payments from the campaign wallet to itself are ignored. To also ignore the change of a withdrawal to another wallet, set `kuno_nautas_monerod_url`: the forum then asks that node which transactions spend outputs the campaign received. Use your own node, since it learns which transactions belong to campaigns. While the node does not answer, the bar does not update. Rarely, a real donation can be taken for change and left out, when its decoys happen to include an output of the campaign.
 
 ## Installation
 
@@ -59,12 +59,13 @@ Then enable `kuno_nautas_enabled` and pick `kuno_nautas_categories`.
 | `kuno_nautas_enabled` | Off by default |
 | `kuno_nautas_categories` | Categories whose topics may carry a campaign |
 | `kuno_nautas_show_anne_button` | On by default: a **View on Anne** button, far right, linking to the Kuno fundraiser of linked campaigns |
+| `kuno_nautas_monerod_url` | Empty by default: a monerod node, e.g. `http://btcpayserver_monerod:18081`, used to leave out the change of withdrawals |
 
 Everything about the wallet RPC, confirmations, dust and restore height is set in discourse-monero-tips.
 
 ## What members are told, and why
 
-- **Use a dedicated wallet and do not spend from it** while the bar is live: a view key reveals the wallet's whole incoming history, past and future, and the member's own change coming back would count as a donation (on Kuno too).
+- **Use a dedicated wallet and do not spend from it** while the bar is live: a view key reveals the wallet's whole incoming history, past and future, and the member's own change coming back would count as a donation if `kuno_nautas_monerod_url` is empty.
 - **On Kuno, delete the fundraiser when it ends**: deactivating keeps the key there, in plaintext.
 - Whoever reads a wallet's view key sees every incoming payment, forever. It can never spend.
 
